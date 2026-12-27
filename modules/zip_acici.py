@@ -28,14 +28,16 @@ def zip_ac(hedef_klasor: str) -> dict:
     logger.info(f"ZIP taraması başlıyor: {hedef_klasor}")
 
     tur = 0
+    islenen = set()  # açılamayan ZIP yerinde kalır; bir daha denenirse döngü bitmez
     while True:
         tur += 1
         bulunan_zip = []
 
         for root, _, files in os.walk(hedef_klasor):
             for f in files:
-                if f.lower().endswith(".zip") and not f.startswith("~$"):
-                    bulunan_zip.append(os.path.join(root, f))
+                yol = os.path.join(root, f)
+                if f.lower().endswith(".zip") and not f.startswith("~$") and yol not in islenen:
+                    bulunan_zip.append(yol)
 
         if not bulunan_zip:
             logger.info(f"Tur {tur}: Açılacak ZIP kalmadı. Bitti.")
@@ -44,17 +46,13 @@ def zip_ac(hedef_klasor: str) -> dict:
         logger.info(f"Tur {tur}: {len(bulunan_zip)} ZIP bulundu.")
 
         for zip_yolu in bulunan_zip:
+            islenen.add(zip_yolu)
             klasor_adi = os.path.splitext(zip_yolu)[0]
 
-            # Aynı isimde klasör zaten varsa atla
+            # Aynı isimde klasör varsa üzerine yazma; ZIP'i de silme, içi farklı olabilir
             if os.path.exists(klasor_adi):
-                logger.debug(f"Zaten açık, atlıyorum: {os.path.basename(zip_yolu)}")
+                logger.warning(f"Aynı adda klasör var, atlıyorum: {os.path.basename(zip_yolu)}")
                 sonuc["atlanan"] += 1
-                # Eski zip'i yine de sil (temizlik)
-                try:
-                    os.remove(zip_yolu)
-                except:
-                    pass
                 continue
 
             try:

@@ -16,6 +16,13 @@ logger = logging.getLogger(__name__)
 # ─── DOC → DOCX ───────────────────────────────────────────────────────────────
 
 def doc_to_docx(klasor_yolu: str):
+    # Word'ü açmak yavaş; çevrilecek eski .doc yoksa hiç başlatma
+    if not any(
+        f.lower().endswith(".doc") and not f.startswith("~$")
+        for _, _, files in os.walk(klasor_yolu)
+        for f in files
+    ):
+        return
     try:
         import comtypes.client
         word = comtypes.client.CreateObject('Word.Application')
@@ -207,7 +214,8 @@ def _mavi_gecerli_mi(mavi: str) -> bool:
     kelime_sayisi = len(mavi.split())
     if kelime_sayisi > 60:
         return False
-    if kelime_sayisi < 2 and not any(c.isdigit() for c in mavi):
+    # Tek kelime genelde eksik bir parçadır; rakam ve e-posta adresi hariç
+    if kelime_sayisi < 2 and "@" not in mavi and not any(c.isdigit() for c in mavi):
         return False
     kotu = [
         "dokümanı kapsamında", "verilecek belgeler", "teklif verecek",
